@@ -39,9 +39,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd75e;outline-offse
 .zone span{font-weight:500;font-size:min(16cqh,11cqw);opacity:.4;line-height:1}
 .zone.down{background:color-mix(in srgb,var(--fg) 14%,transparent)}
 .bar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px 0 14px;pointer-events:none;z-index:2}
-.nm{font-family:Cinzel,serif;font-size:clamp(13px,6.5cqmin,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+.nm{flex:1;font-family:Cinzel,serif;font-size:clamp(13px,6.5cqmin,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
 .cbtn{pointer-events:auto;flex:none;height:40px;padding:0 14px;border-radius:20px;border:1px solid color-mix(in srgb,var(--fg) 35%,transparent);background:color-mix(in srgb,#000 18%,transparent);font-size:15px;font-weight:600;letter-spacing:.02em}
-.life{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-weight:700;font-size:min(46cqh,38cqw);line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 3px 18px rgba(0,0,0,.22);padding:30px 0 46px}
+.life{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-weight:700;font-size:min(44cqh,38cqw);line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 3px 18px rgba(0,0,0,.22);padding:52px 0 46px}
 .life .n{position:relative}
 .delta{position:absolute;left:100%;top:.04em;margin-left:.06em;font-size:.3em;opacity:.85;white-space:nowrap}
 .foot{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;padding:0 10px;z-index:2;pointer-events:none}
@@ -57,6 +57,16 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd75e;outline-offse
 .p.dead{filter:grayscale(.85) brightness(.62)}
 .p.dead::after{content:"Out";position:absolute;right:12px;bottom:10px;font-family:Cinzel,serif;font-size:clamp(14px,7cqmin,26px);padding:2px 12px;border:2px solid currentColor;border-radius:8px;transform:rotate(-8deg);pointer-events:none}
 .p.hi{box-shadow:inset 0 0 0 6px var(--fg)}
+.tb{pointer-events:auto;flex:none;height:44px;min-width:76px;padding:0 10px;border-radius:14px;border:0;background:var(--fg);color:var(--bg);display:grid;place-content:center;line-height:1;touch-action:none;box-shadow:0 3px 10px rgba(0,0,0,.3);transition:transform .1s}
+.tb b{font-size:22px;font-variant-numeric:tabular-nums}
+.tb small{font-size:11px;font-weight:600;margin-top:2px}
+.tb.down{transform:scale(.94)}
+.tb.warn{background:#ffd75e;color:#2a1d00}
+.tb.over{background:#b3261e;color:#fff;animation:pulse 1s infinite}
+.tb.paused{opacity:.7}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.p.turn{box-shadow:inset 0 0 0 4px var(--fg)}
+.tprog{position:absolute;left:0;top:0;height:5px;background:var(--fg);opacity:.85;z-index:3;transition:width .25s linear}
 .tag{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:color-mix(in srgb,var(--bg) 62%,#000);opacity:0;pointer-events:none;transition:opacity .25s;z-index:3}
 .tag.show{opacity:1}
 .tag b{font-size:min(46cqh,34cqw);line-height:1}
@@ -93,6 +103,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd75e;outline-offse
 .seg button{flex:1;min-width:52px;height:44px;border-radius:12px;border:1px solid var(--edge);background:none;font-size:18px;font-weight:600;white-space:nowrap}
 .seg button.on{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
 .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.acts button:disabled{opacity:.4;cursor:default}
 .acts button{height:48px;border-radius:12px;border:1px solid var(--edge);background:color-mix(in srgb,var(--ink) 6%,transparent);font-size:17px;font-weight:600}
 .danger{width:100%;margin-top:10px;height:50px;border-radius:12px;border:0;background:#b3261e;color:#fff;font-size:18px;font-weight:700}
 .note{min-height:1.4em;margin:12px 0 0;text-align:center;color:var(--mute);font-size:16px}
@@ -110,6 +121,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd75e;outline-offse
     <div class="seg" data-set="start"><button data-v="20">20</button><button data-v="25">25</button><button data-v="30">30</button><button data-v="40">40</button></div>
     <span class="lbl">Seating</span>
     <div class="seg" data-set="table"><button data-v="1">Around the table</button><button data-v="0">All facing me</button></div>
+    <span class="lbl">Turn timer (minutes)</span>
+    <div class="seg" data-set="tlen"><button data-v="0">Off</button><button data-v="60">1</button><button data-v="120">2</button><button data-v="180">3</button><button data-v="240">4</button><button data-v="300">5</button></div>
+    <div class="acts tacts">
+      <button data-m="tstart">Start turns</button>
+      <button data-m="tpause">Pause</button>
+      <button data-m="tback">Back a turn</button>
+      <button data-m="tstop">Stop timer</button>
+    </div>
     <div class="acts">
       <button data-m="undo">Undo</button>
       <button data-m="first">Pick first player</button>
@@ -120,7 +139,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd75e;outline-offse
     </div>
     <button class="danger" data-m="reset">New game</button>
     <p class="note" id="note" aria-live="polite"></p>
-    <p class="tip">Tap left − or right + · Hold for ±10 · Coloured CMD squares: tap +1 commander damage from that player, hold −1 · Counters for poison and tax</p>
+    <p class="tip">Tap left − or right + · Hold for ±10 · Turn timer: tap the clock to pass, hold it to pause · Coloured CMD squares: tap +1 commander damage from that player, hold −1 · Counters for poison and tax</p>
   </div>
 </div>
 
@@ -141,6 +160,10 @@ function fresh(n,start,table,old){
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.players)||S.players.length!==6)S=fresh(4,40,true);
+const TKEY='dlg-life-counter-timer-v1';
+let T={len:300,on:false,cur:0,left:300,run:false,endAt:0,buzzed:false};
+try{Object.assign(T,JSON.parse(localStorage.getItem(TKEY))||{})}catch(e){}
+const tsave=()=>{try{localStorage.setItem(TKEY,JSON.stringify(T))}catch(e){}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const snap=()=>{hist.push(JSON.stringify(S));if(hist.length>300)hist.shift()};
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
@@ -167,7 +190,7 @@ function panelHTML(i,rot){
   const P=S.players[i],[bg,fg]=COLORS[P.color]||COLORS.C;
   return `<div class="p" data-i="${i}" style="--rot:${rot}deg;--bg:${bg};--fg:${fg}">
   <div class="zone minus" data-i="${i}" data-s="-1"><span>−</span></div><div class="zone plus" data-i="${i}" data-s="1"><span>+</span></div>
-  <div class="bar"><span class="nm">${esc(P.name)}</span><button class="cbtn" data-act="open" data-i="${i}">Counters</button></div>
+  <div class="bar"><span class="nm">${esc(P.name)}</span>${T.on&&T.cur===i?'<button class="tb" aria-label="Turn clock: tap to end turn, hold to pause"><b></b><small></small></button>':''}<button class="cbtn" data-act="open" data-i="${i}">Counters</button></div>${T.on&&T.cur===i?'<div class="tprog"></div>':''}
   <div class="life"><span class="n"><i class="num"></i><span class="delta"></span></span></div>
   <div class="foot"><div class="cmds">${cmdChips(i)}</div><div class="badges"></div></div><div class="tag"></div></div>`;
 }
@@ -195,6 +218,7 @@ function render(){
   board.style.gridTemplateRows=`repeat(${L.rows},minmax(0,1fr))`;
   board.innerHTML=L.cells.map((c,i)=>`<div class="cell${Math.abs(c.rot)===90?' side':''}" style="grid-area:${c.r} / ${c.c} / span 1 / span ${c.cs}">${open.has(i)?faceHTML(i,c.rot):panelHTML(i,c.rot)}</div>`).join('');
   for(let i=0;i<S.n;i++)paint(i);
+  paintTimer();
   lastPort=innerHeight>=innerWidth;
 }
 
@@ -210,7 +234,39 @@ function paint(i){
   if(P.tax)bs.push('Tax +'+P.tax);
   el.querySelector('.badges').innerHTML=bs.map(b=>`<span>${b}</span>`).join('');
   el.classList.toggle('dead',P.life<=0||P.poison>=10||mc>=21);
+  el.classList.toggle('turn',T.on&&T.cur===i);
 }
+
+function isOut(i){
+  const P=S.players[i];let mc=0;for(let j=0;j<S.n;j++)if(j!==i)mc=Math.max(mc,P.cmd[j]);
+  return P.life<=0||P.poison>=10||mc>=21;
+}
+
+/* turn timer — wall-clock based, so it stays right if the phone sleeps */
+const tLeft=()=>T.run?(T.endAt-Date.now())/1000:T.left;
+function fmt(s){const neg=s<0,a=neg?Math.floor(-s):Math.ceil(s);return(neg?'+':'')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0')}
+function startTurn(i){T.on=true;T.cur=i;T.left=T.len;T.run=true;T.endAt=Date.now()+T.len*1000;T.buzzed=false;tsave();render()}
+function stepTurn(dir){
+  let i=T.cur;
+  for(let k=0;k<S.n;k++){i=(i+dir+S.n)%S.n;if(!isOut(i))break}
+  startTurn(i);
+}
+function pauseT(){
+  if(!T.on)return;
+  if(T.run){T.left=tLeft();T.run=false}else{T.endAt=Date.now()+T.left*1000;T.run=true}
+  tsave();paintTimer();
+}
+function stopT(){T.on=false;T.run=false;tsave();render()}
+function paintTimer(){
+  const el=board.querySelector('.tb');if(!el)return;
+  const s=tLeft();
+  el.querySelector('b').textContent=fmt(s);
+  el.querySelector('small').textContent=!T.run?'Paused':s<=0?'Time! Pass':'End turn';
+  el.classList.toggle('warn',s>0&&s<=60);el.classList.toggle('over',s<=0);el.classList.toggle('paused',!T.run);
+  const pr=board.querySelector('.tprog');if(pr)pr.style.width=Math.max(0,Math.min(100,s/T.len*100))+'%';
+  if(T.run&&s<=0&&!T.buzzed){T.buzzed=true;tsave();try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}}
+}
+setInterval(()=>{if(T.on&&T.run)paintTimer()},250);
 
 function bump(i,d){
   snap();S.players[i].life+=d;flash(i,d);save();buzz();
@@ -242,6 +298,12 @@ function tag(i,html,ms,cls){
 
 /* taps and holds — tracked per finger so everyone can tap at once */
 board.addEventListener('pointerdown',e=>{
+  const tb=e.target.closest('.tb');
+  if(tb){
+    e.preventDefault();tb.classList.add('down');
+    const h={tb:true,z:tb,fired:false,t:setTimeout(()=>{h.fired=true;pauseT();buzz()},600)};
+    holds.set(e.pointerId,h);return;
+  }
   const c=e.target.closest('.cc'),z=c||e.target.closest('.zone');if(!z)return;
   e.preventDefault();
   const i=+z.dataset.i,s=c?1:+z.dataset.s,j=c?+c.dataset.j:-1,h={i,s,j,z,fired:false,t:0};
@@ -254,7 +316,8 @@ board.addEventListener('pointerdown',e=>{
 const endHold=e=>{
   const h=holds.get(e.pointerId);if(!h)return;
   clearTimeout(h.t);h.z.classList.remove('down');
-  if(!h.fired&&e.type==='pointerup'){if(h.j>=0)cmdHit(h.i,h.j,1);else bump(h.i,h.s)}
+  if(h.tb){if(!h.fired&&e.type==='pointerup'){buzz();stepTurn(1)}}
+  else if(!h.fired&&e.type==='pointerup'){if(h.j>=0)cmdHit(h.i,h.j,1);else bump(h.i,h.s)}
   holds.delete(e.pointerId);
 };
 addEventListener('pointerup',endHold);
@@ -277,9 +340,13 @@ board.addEventListener('input',e=>{
 /* menu */
 function syncMenu(){
   for(const g of menu.querySelectorAll('[data-set]')){
-    const k=g.dataset.set,cur=k==='table'?(S.table?'1':'0'):String(S[k]);
+    const k=g.dataset.set,cur=k==='table'?(S.table?'1':'0'):k==='tlen'?String(T.len):String(S[k]);
     for(const b of g.children)b.classList.toggle('on',b.dataset.v===cur);
   }
+  const q=m=>menu.querySelector(`[data-m=${m}]`);
+  q('tstart').textContent=T.on?'Restart this turn':'Start turns';
+  q('tpause').textContent=T.on&&!T.run?'Resume':'Pause';
+  for(const m of['tstart','tpause','tback','tstop'])q(m).disabled=!T.len||(m!=='tstart'&&!T.on);
   menu.querySelector('[data-m=wake]').textContent=wake?'Screen stays on ✓':'Keep screen on';
 }
 const say=t=>{note.textContent=t};
@@ -289,6 +356,7 @@ function newGame(){
   snap();
   for(const P of S.players){P.life=S.start;P.poison=0;P.tax=0;P.cmd=[0,0,0,0,0,0]}
   for(const k in fx)fx[k].d=0;
+  T.on=false;T.run=false;tsave();
   open.clear();save();render();
 }
 function pickFirst(){
@@ -297,7 +365,7 @@ function pickFirst(){
   const go=()=>{
     board.querySelectorAll('.p.hi').forEach(e=>e.classList.remove('hi'));
     const el=board.querySelector(`.p[data-i="${k%n}"]`);el&&el.classList.add('hi');
-    if(k===steps){tag(w,'<small>Goes first</small>',3200,'win');setTimeout(()=>el&&el.classList.remove('hi'),3200);return}
+    if(k===steps){tag(w,'<small>Goes first</small>',3200,'win');setTimeout(()=>{el&&el.classList.remove('hi');if(T.len)startTurn(w);else{T.cur=w;tsave()}},3200);return}
     k++;delay*=1.13;setTimeout(go,delay);
   };go();
 }
@@ -322,7 +390,8 @@ menu.addEventListener('click',async e=>{
   const s=e.target.closest('[data-set] button');
   if(s){
     const k=s.parentNode.dataset.set,v=+s.dataset.v;
-    if(k==='n'){snap();S.n=v;open.clear();save();render();say(v+' players')}
+    if(k==='n'){snap();S.n=v;if(T.cur>=v)T.cur=0;tsave();open.clear();save();render();say(v+' players')}
+    else if(k==='tlen'){T.len=v;if(!v){stopT();say('Turn timer off')}else{if(T.on&&tLeft()>v){T.left=v;T.endAt=Date.now()+v*1000}tsave();paintTimer();say(v/60+' min turns'+(T.on?'':' — tap Start turns'))}}
     else if(k==='table'){S.table=!!v;save();render();say(v?'Panels face each seat':'All panels face you')}
     else if(k==='start'){S.start=v;newGame();say('New game at '+v+' life — Undo if that was a mistake')}
     syncMenu();return;
@@ -332,6 +401,10 @@ menu.addEventListener('click',async e=>{
   if(m==='close')closeMenu();
   else if(m==='undo'){if(hist.length){S=JSON.parse(hist.pop());save();render();syncMenu();say('Undone')}else say('Nothing to undo')}
   else if(m==='first')pickFirst();
+  else if(m==='tstart'){closeMenu();open.clear();startTurn(T.on?T.cur:Math.min(T.cur,S.n-1))}
+  else if(m==='tpause'){pauseT();syncMenu();say(T.run?'Timer running':'Timer paused')}
+  else if(m==='tback'){stepTurn(-1);syncMenu();say('Back to '+S.players[T.cur].name)}
+  else if(m==='tstop'){stopT();syncMenu();say('Timer stopped')}
   else if(m==='roll')rollAll();
   else if(m==='coin'){say('…');setTimeout(()=>say(rnd(2)?'Heads':'Tails'),350)}
   else if(m==='full'){
