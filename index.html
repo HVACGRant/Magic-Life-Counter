@@ -41,9 +41,18 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd75e;outline-offse
 .bar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px 0 14px;pointer-events:none;z-index:2}
 .nm{font-family:Cinzel,serif;font-size:clamp(13px,6.5cqmin,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
 .cbtn{pointer-events:auto;flex:none;height:40px;padding:0 14px;border-radius:20px;border:1px solid color-mix(in srgb,var(--fg) 35%,transparent);background:color-mix(in srgb,#000 18%,transparent);font-size:15px;font-weight:600;letter-spacing:.02em}
-.life{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-weight:700;font-size:min(54cqh,40cqw);line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 3px 18px rgba(0,0,0,.22);padding-top:4cqh}
-.delta{position:absolute;left:0;right:0;top:calc(50% - min(37cqh,28cqw));text-align:center;pointer-events:none;font-weight:700;font-size:min(13cqh,9cqw);opacity:.85;height:1.1em}
-.badges{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:none;padding:0 10px}
+.life{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-weight:700;font-size:min(46cqh,38cqw);line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 3px 18px rgba(0,0,0,.22);padding:30px 0 46px}
+.life .n{position:relative}
+.delta{position:absolute;left:100%;top:.04em;margin-left:.06em;font-size:.3em;opacity:.85;white-space:nowrap}
+.foot{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;padding:0 10px;z-index:2;pointer-events:none}
+.cmds{display:flex;gap:6px;pointer-events:auto}
+.cc{width:44px;height:44px;padding:0;border-radius:12px;border:2px solid color-mix(in srgb,var(--fg) 45%,transparent);background:var(--cb);color:var(--cf);display:grid;place-items:center;touch-action:none;box-shadow:0 2px 8px rgba(0,0,0,.25);transition:transform .1s}
+.cc b{font-size:20px;line-height:1}
+.cc small{font-size:10px;line-height:1;opacity:.8;margin-top:-6px}
+.cc.zero{opacity:.62}
+.cc.down{transform:scale(.92)}
+.cc.lethal{border-color:#ffd75e;box-shadow:0 0 0 3px #b3261e}
+.badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .badges span{font-size:clamp(13px,5cqmin,17px);font-weight:600;padding:2px 10px;border-radius:12px;background:color-mix(in srgb,#000 26%,transparent);white-space:nowrap}
 .p.dead{filter:grayscale(.85) brightness(.62)}
 .p.dead::after{content:"Out";position:absolute;right:12px;bottom:10px;font-family:Cinzel,serif;font-size:clamp(14px,7cqmin,26px);padding:2px 12px;border:2px solid currentColor;border-radius:8px;transform:rotate(-8deg);pointer-events:none}
@@ -111,7 +120,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd75e;outline-offse
     </div>
     <button class="danger" data-m="reset">New game</button>
     <p class="note" id="note" aria-live="polite"></p>
-    <p class="tip">Tap left − or right + · Hold for ±10 · Counters for commander damage, poison and tax</p>
+    <p class="tip">Tap left − or right + · Hold for ±10 · Coloured CMD squares: tap +1 commander damage from that player, hold −1 · Counters for poison and tax</p>
   </div>
 </div>
 
@@ -159,7 +168,14 @@ function panelHTML(i,rot){
   return `<div class="p" data-i="${i}" style="--rot:${rot}deg;--bg:${bg};--fg:${fg}">
   <div class="zone minus" data-i="${i}" data-s="-1"><span>−</span></div><div class="zone plus" data-i="${i}" data-s="1"><span>+</span></div>
   <div class="bar"><span class="nm">${esc(P.name)}</span><button class="cbtn" data-act="open" data-i="${i}">Counters</button></div>
-  <div class="life"></div><div class="delta"></div><div class="badges"></div><div class="tag"></div></div>`;
+  <div class="life"><span class="n"><i class="num"></i><span class="delta"></span></span></div>
+  <div class="foot"><div class="cmds">${cmdChips(i)}</div><div class="badges"></div></div><div class="tag"></div></div>`;
+}
+function cmdChips(i){
+  let h='';
+  for(let j=0;j<S.n;j++)if(j!==i){const O=S.players[j],[b,f]=COLORS[O.color]||COLORS.C;
+    h+=`<button class="cc" data-i="${i}" data-j="${j}" style="--cb:${b};--cf:${f}" aria-label="Commander damage from ${esc(O.name)}"><b></b><small>CMD</small></button>`}
+  return h;
 }
 function faceHTML(i,rot){
   const P=S.players[i],[bg,fg]=COLORS[P.color]||COLORS.C;
@@ -169,7 +185,7 @@ function faceHTML(i,rot){
   return `<div class="p face" data-f="${i}" style="--rot:${rot}deg;--bg:${bg};--fg:${fg}">
   <div class="fh"><input class="nmin" data-i="${i}" value="${esc(P.name)}" maxlength="16" aria-label="Player name"><span class="fl">Life <b>${P.life}</b></span><button class="done" data-act="close" data-i="${i}">Done</button></div>
   <div class="sw">${Object.keys(COLORS).map(k=>`<button data-act="color" data-i="${i}" data-c="${k}" class="${k===P.color?'on':''}" style="background:${COLORS[k][0]}" aria-label="Colour ${k}"></button>`).join('')}</div>
-  <p class="hint">Commander damage taken from each opponent — also takes it off life</p>
+  <p class="hint">Commander damage taken from each opponent (also on the main panel) — takes it off life too</p>
   <div class="cg">${opp}${chip('Poison','poison',0,P.poison)}${chip('Commander tax','tax',0,P.tax)}</div></div>`;
 }
 
@@ -185,22 +201,28 @@ function render(){
 function paint(i){
   const el=board.querySelector(`.p[data-i="${i}"]`);if(!el)return;
   const P=S.players[i],f=fx[i];
-  el.querySelector('.life').textContent=P.life;
+  el.querySelector('.num').textContent=P.life;
+  el.querySelectorAll('.cc').forEach(c=>{const v=P.cmd[+c.dataset.j];c.querySelector('b').textContent=v;c.classList.toggle('zero',!v);c.classList.toggle('lethal',v>=21)});
   el.querySelector('.delta').textContent=f&&f.d?(f.d>0?'+':'−')+Math.abs(f.d):'';
   let mc=0;for(let j=0;j<S.n;j++)if(j!==i)mc=Math.max(mc,P.cmd[j]);
   const bs=[];
   if(P.poison)bs.push('Poison '+P.poison);
-  if(mc)bs.push('Cmd '+mc);
   if(P.tax)bs.push('Tax +'+P.tax);
   el.querySelector('.badges').innerHTML=bs.map(b=>`<span>${b}</span>`).join('');
   el.classList.toggle('dead',P.life<=0||P.poison>=10||mc>=21);
 }
 
 function bump(i,d){
-  snap();S.players[i].life+=d;
+  snap();S.players[i].life+=d;flash(i,d);save();buzz();
+}
+function cmdHit(i,j,d){
+  const P=S.players[i],v=Math.max(0,P.cmd[j]+d),diff=v-P.cmd[j];if(!diff)return;
+  snap();P.cmd[j]=v;P.life-=diff;flash(i,-diff);save();buzz();
+}
+function flash(i,d){
   const f=fx[i]||(fx[i]={d:0,t:0});
   f.d+=d;clearTimeout(f.t);f.t=setTimeout(()=>{f.d=0;paint(i)},1800);
-  paint(i);save();buzz();
+  paint(i);
 }
 
 function ctr(i,k,j,d,btn){
@@ -220,18 +242,19 @@ function tag(i,html,ms,cls){
 
 /* taps and holds — tracked per finger so everyone can tap at once */
 board.addEventListener('pointerdown',e=>{
-  const z=e.target.closest('.zone');if(!z)return;
+  const c=e.target.closest('.cc'),z=c||e.target.closest('.zone');if(!z)return;
   e.preventDefault();
-  const i=+z.dataset.i,s=+z.dataset.s,h={i,s,z,fired:false,t:0};
+  const i=+z.dataset.i,s=c?1:+z.dataset.s,j=c?+c.dataset.j:-1,h={i,s,j,z,fired:false,t:0};
   z.classList.add('down');
-  const rep=()=>{h.fired=true;bump(i,s*10);h.t=setTimeout(rep,550)};
+  /* life zones: hold = ±10 · commander chips: tap = +1 damage, hold = −1 (fix a mis-tap) */
+  const rep=()=>{h.fired=true;if(c)cmdHit(i,j,-1);else bump(i,s*10);h.t=setTimeout(rep,550)};
   h.t=setTimeout(rep,450);
   holds.set(e.pointerId,h);
 });
 const endHold=e=>{
   const h=holds.get(e.pointerId);if(!h)return;
   clearTimeout(h.t);h.z.classList.remove('down');
-  if(!h.fired&&e.type==='pointerup')bump(h.i,h.s);
+  if(!h.fired&&e.type==='pointerup'){if(h.j>=0)cmdHit(h.i,h.j,1);else bump(h.i,h.s)}
   holds.delete(e.pointerId);
 };
 addEventListener('pointerup',endHold);
