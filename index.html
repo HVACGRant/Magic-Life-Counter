@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#121014">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Life Counter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Cinzel:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a tabletop tool — quiet frame, loud numbers, readable across the table
+   IDEA: the playmat — every seat gets its own mana-coloured mat turned to face them
+   PICTURE: the board is the picture; huge life totals on flat colour fields
+   COLOUR and TYPE: five mana colours plus gold on a dark table; Barlow Condensed numerals, Cinzel names
+   LAYOUT: full-screen grid, panels rotate toward their seats, one hub button in the middle */
+:root{color-scheme:light dark;--table:light-dark(#d8d1c4,#121014);--sheet:light-dark(#fbf7ef,#1e1b22);--ink:light-dark(#1b1815,#f4efe6);--mute:light-dark(#6b645a,#a49d92);--edge:light-dark(rgba(0,0,0,.12),rgba(255,255,255,.14))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--table);color:var(--ink);font:16px/1.4 "Barlow Condensed",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd75e;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.board{position:fixed;inset:0;display:grid;gap:6px;padding:6px;height:100dvh}
+.cell{position:relative;container-type:size;border-radius:18px;overflow:hidden;background:#000}
+.p{position:absolute;left:50%;top:50%;width:100cqw;height:100cqh;transform:translate(-50%,-50%) rotate(var(--rot));container-type:size;color:var(--fg);
+  background:radial-gradient(120% 85% at 50% 12%,color-mix(in srgb,var(--bg) 78%,#fff),var(--bg) 55%,color-mix(in srgb,var(--bg) 80%,#000));transition:filter .3s,box-shadow .15s}
+.cell.side .p{width:100cqh;height:100cqw}
+.zone{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;transition:background .12s}
+.zone.minus{left:0;justify-content:flex-start;padding-left:7cqw}
+.zone.plus{right:0;justify-content:flex-end;padding-right:7cqw}
+.zone span{font-weight:500;font-size:min(16cqh,11cqw);opacity:.4;line-height:1}
+.zone.down{background:color-mix(in srgb,var(--fg) 14%,transparent)}
+.bar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px 0 14px;pointer-events:none;z-index:2}
+.nm{font-family:Cinzel,serif;font-size:clamp(13px,6.5cqmin,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+.cbtn{pointer-events:auto;flex:none;height:40px;padding:0 14px;border-radius:20px;border:1px solid color-mix(in srgb,var(--fg) 35%,transparent);background:color-mix(in srgb,#000 18%,transparent);font-size:15px;font-weight:600;letter-spacing:.02em}
+.life{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-weight:700;font-size:min(54cqh,40cqw);line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 3px 18px rgba(0,0,0,.22);padding-top:4cqh}
+.delta{position:absolute;left:0;right:0;top:calc(50% - min(37cqh,28cqw));text-align:center;pointer-events:none;font-weight:700;font-size:min(13cqh,9cqw);opacity:.85;height:1.1em}
+.badges{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:none;padding:0 10px}
+.badges span{font-size:clamp(13px,5cqmin,17px);font-weight:600;padding:2px 10px;border-radius:12px;background:color-mix(in srgb,#000 26%,transparent);white-space:nowrap}
+.p.dead{filter:grayscale(.85) brightness(.62)}
+.p.dead::after{content:"Out";position:absolute;right:12px;bottom:10px;font-family:Cinzel,serif;font-size:clamp(14px,7cqmin,26px);padding:2px 12px;border:2px solid currentColor;border-radius:8px;transform:rotate(-8deg);pointer-events:none}
+.p.hi{box-shadow:inset 0 0 0 6px var(--fg)}
+.tag{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:color-mix(in srgb,var(--bg) 62%,#000);opacity:0;pointer-events:none;transition:opacity .25s;z-index:3}
+.tag.show{opacity:1}
+.tag b{font-size:min(46cqh,34cqw);line-height:1}
+.tag small{font-family:Cinzel,serif;font-size:clamp(14px,7cqmin,26px)}
+.tag.win{box-shadow:inset 0 0 0 6px #ffd75e}
+.face{display:flex;flex-direction:column;gap:8px;padding:10px;overflow:auto;background:color-mix(in srgb,var(--bg) 70%,#000);user-select:auto}
+.fh{display:flex;gap:8px;align-items:center}
+.nmin{flex:1;height:44px;font:600 16px "Barlow Condensed",sans-serif;color:inherit;background:rgba(0,0,0,.28);border:1px solid color-mix(in srgb,var(--fg) 30%,transparent);border-radius:10px;padding:0 10px}
+.fl{white-space:nowrap;font-size:16px}.fl b{font-size:22px}
+.done{height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--fg);color:var(--bg);font-weight:700}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}
+.sw button.on{border:3px solid var(--fg);box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.hint{margin:0;font-size:14px;opacity:.75}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
+.ct{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;border-radius:12px;padding:4px;background:var(--cb,rgba(0,0,0,.3));color:var(--cf,inherit)}
+.ct span{grid-column:1/-1;font-size:14px;font-weight:600;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct b{text-align:center;font-size:24px;font-variant-numeric:tabular-nums}
+.ct button{height:44px;border:0;border-radius:10px;background:rgba(0,0,0,.22);font-size:22px;font-weight:700}
+</style>
+<main class="board" id="board" aria-label="Life totals"></main>
+
+<style>
+#hub{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;border:2px solid var(--edge);background:var(--table);color:var(--ink);display:grid;place-items:center;z-index:10;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#hub svg{width:30px;height:30px}
+#menu{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.55)}
+#menu[hidden]{display:none}
+.sheet{width:min(420px,100%);max-height:100%;overflow:auto;background:var(--sheet);color:var(--ink);border-radius:22px;padding:18px 18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.45);font-size:17px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.sh h2{margin:0;font:700 26px/1.05 Cinzel,serif}
+.x{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--edge);background:none;font-weight:600}
+.lbl{display:block;margin:14px 0 6px;font-size:15px;color:var(--mute);font-weight:600}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:52px;height:44px;border-radius:12px;border:1px solid var(--edge);background:none;font-size:18px;font-weight:600;white-space:nowrap}
+.seg button.on{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.acts button{height:48px;border-radius:12px;border:1px solid var(--edge);background:color-mix(in srgb,var(--ink) 6%,transparent);font-size:17px;font-weight:600}
+.danger{width:100%;margin-top:10px;height:50px;border-radius:12px;border:0;background:#b3261e;color:#fff;font-size:18px;font-weight:700}
+.note{min-height:1.4em;margin:12px 0 0;text-align:center;color:var(--mute);font-size:16px}
+.tip{margin:10px 0 0;font-size:14px;color:var(--mute);text-align:center}
+</style>
+<button id="hub" aria-label="Open menu">
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16 2.5 28 9.5v13L16 29.5 4 22.5v-13z"/><path d="M16 9.5 23 21.5H9z"/><path d="M16 2.5v7M4 9.5l5 12M28 9.5l-5 12M9 21.5l7 8 7-8"/></svg>
+</button>
+<div id="menu" hidden>
+  <div class="sheet" role="dialog" aria-label="Game menu">
+    <div class="sh"><h2>Life Counter</h2><button class="x" data-m="close">Close</button></div>
+    <span class="lbl">Players</span>
+    <div class="seg" data-set="n"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
+    <span class="lbl">Starting life</span>
+    <div class="seg" data-set="start"><button data-v="20">20</button><button data-v="25">25</button><button data-v="30">30</button><button data-v="40">40</button></div>
+    <span class="lbl">Seating</span>
+    <div class="seg" data-set="table"><button data-v="1">Around the table</button><button data-v="0">All facing me</button></div>
+    <div class="acts">
+      <button data-m="undo">Undo</button>
+      <button data-m="first">Pick first player</button>
+      <button data-m="roll">Roll d20s</button>
+      <button data-m="coin">Flip a coin</button>
+      <button data-m="full">Full screen</button>
+      <button data-m="wake">Keep screen on</button>
+    </div>
+    <button class="danger" data-m="reset">New game</button>
+    <p class="note" id="note" aria-live="polite"></p>
+    <p class="tip">Tap left − or right + · Hold for ±10 · Counters for commander damage, poison and tax</p>
+  </div>
+</div>
+
+<script>
+{
+const COLORS={U:['#1d5fa8','#ffffff'],R:['#c0392b','#ffffff'],G:['#2e7d46','#ffffff'],Y:['#b8902e','#1d1607'],B:['#2c2733','#f3eee6'],W:['#efe4c4','#2a2418'],P:['#7b4fa6','#ffffff'],C:['#6c7380','#ffffff']};
+const DEF=['U','R','G','Y','B','W'];
+const KEY='dlg-life-counter-v1';
+const board=document.getElementById('board'),menu=document.getElementById('menu'),note=document.getElementById('note');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
+const open=new Set(),fx={},holds=new Map();
+let hist=[],lastPort=null,wake=null,resetArm=0;
+
+function fresh(n,start,table,old){
+  return {n,start,table,players:[0,1,2,3,4,5].map(i=>({name:old?.[i]?.name||'Player '+(i+1),color:old?.[i]?.color||DEF[i],life:start,poison:0,tax:0,cmd:[0,0,0,0,0,0]}))};
+}
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.players)||S.players.length!==6)S=fresh(4,40,true);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const snap=()=>{hist.push(JSON.stringify(S));if(hist.length>300)hist.shift()};
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+
+/* seats are listed clockwise, so player order = turn order */
+function layout(){
+  const n=S.n,port=innerHeight>=innerWidth,t=S.table,cells=[];
+  if(port){
+    if(n===2)return{cols:1,rows:2,cells:[{r:1,c:1,cs:1,rot:t?180:0},{r:2,c:1,cs:1,rot:0}]};
+    const rows=Math.ceil(n/2),left=[],right=[];let r=1;
+    if(n%2){cells.push({r:1,c:1,cs:2,rot:t?180:0});r=2}
+    for(;r<=rows;r++){right.push({r,c:2,cs:1,rot:t?-90:0});left.push({r,c:1,cs:1,rot:t?90:0})}
+    cells.push(...right,...left.reverse());
+    return{cols:2,rows,cells};
+  }
+  const top=Math.floor(n/2),bot=n-top,b=[];
+  for(let k=0;k<top;k++)cells.push({r:1,c:1+k*6/top,cs:6/top,rot:t?180:0});
+  for(let k=0;k<bot;k++)b.push({r:2,c:1+k*6/bot,cs:6/bot,rot:0});
+  cells.push(...b.reverse());
+  return{cols:6,rows:2,cells};
+}
+
+function panelHTML(i,rot){
+  const P=S.players[i],[bg,fg]=COLORS[P.color]||COLORS.C;
+  return `<div class="p" data-i="${i}" style="--rot:${rot}deg;--bg:${bg};--fg:${fg}">
+  <div class="zone minus" data-i="${i}" data-s="-1"><span>−</span></div><div class="zone plus" data-i="${i}" data-s="1"><span>+</span></div>
+  <div class="bar"><span class="nm">${esc(P.name)}</span><button class="cbtn" data-act="open" data-i="${i}">Counters</button></div>
+  <div class="life"></div><div class="delta"></div><div class="badges"></div><div class="tag"></div></div>`;
+}
+function faceHTML(i,rot){
+  const P=S.players[i],[bg,fg]=COLORS[P.color]||COLORS.C;
+  const chip=(label,k,j,v,cb,cf)=>`<div class="ct"${cb?` style="--cb:${cb};--cf:${cf}"`:''}><span>${label}</span><button data-act="ctr" data-i="${i}" data-k="${k}" data-j="${j}" data-d="-1" aria-label="Less ${label}">−</button><b>${v}</b><button data-act="ctr" data-i="${i}" data-k="${k}" data-j="${j}" data-d="1" aria-label="More ${label}">+</button></div>`;
+  let opp='';
+  for(let j=0;j<S.n;j++)if(j!==i){const O=S.players[j],[b,f]=COLORS[O.color]||COLORS.C;opp+=chip(esc(O.name),'cmd',j,P.cmd[j],b,f)}
+  return `<div class="p face" data-f="${i}" style="--rot:${rot}deg;--bg:${bg};--fg:${fg}">
+  <div class="fh"><input class="nmin" data-i="${i}" value="${esc(P.name)}" maxlength="16" aria-label="Player name"><span class="fl">Life <b>${P.life}</b></span><button class="done" data-act="close" data-i="${i}">Done</button></div>
+  <div class="sw">${Object.keys(COLORS).map(k=>`<button data-act="color" data-i="${i}" data-c="${k}" class="${k===P.color?'on':''}" style="background:${COLORS[k][0]}" aria-label="Colour ${k}"></button>`).join('')}</div>
+  <p class="hint">Commander damage taken from each opponent — also takes it off life</p>
+  <div class="cg">${opp}${chip('Poison','poison',0,P.poison)}${chip('Commander tax','tax',0,P.tax)}</div></div>`;
+}
+
+function render(){
+  const L=layout();
+  board.style.gridTemplateColumns=`repeat(${L.cols},minmax(0,1fr))`;
+  board.style.gridTemplateRows=`repeat(${L.rows},minmax(0,1fr))`;
+  board.innerHTML=L.cells.map((c,i)=>`<div class="cell${Math.abs(c.rot)===90?' side':''}" style="grid-area:${c.r} / ${c.c} / span 1 / span ${c.cs}">${open.has(i)?faceHTML(i,c.rot):panelHTML(i,c.rot)}</div>`).join('');
+  for(let i=0;i<S.n;i++)paint(i);
+  lastPort=innerHeight>=innerWidth;
+}
+
+function paint(i){
+  const el=board.querySelector(`.p[data-i="${i}"]`);if(!el)return;
+  const P=S.players[i],f=fx[i];
+  el.querySelector('.life').textContent=P.life;
+  el.querySelector('.delta').textContent=f&&f.d?(f.d>0?'+':'−')+Math.abs(f.d):'';
+  let mc=0;for(let j=0;j<S.n;j++)if(j!==i)mc=Math.max(mc,P.cmd[j]);
+  const bs=[];
+  if(P.poison)bs.push('Poison '+P.poison);
+  if(mc)bs.push('Cmd '+mc);
+  if(P.tax)bs.push('Tax +'+P.tax);
+  el.querySelector('.badges').innerHTML=bs.map(b=>`<span>${b}</span>`).join('');
+  el.classList.toggle('dead',P.life<=0||P.poison>=10||mc>=21);
+}
+
+function bump(i,d){
+  snap();S.players[i].life+=d;
+  const f=fx[i]||(fx[i]={d:0,t:0});
+  f.d+=d;clearTimeout(f.t);f.t=setTimeout(()=>{f.d=0;paint(i)},1800);
+  paint(i);save();buzz();
+}
+
+function ctr(i,k,j,d,btn){
+  snap();const P=S.players[i];let v;
+  if(k==='cmd'){v=Math.max(0,P.cmd[j]+d);P.life-=v-P.cmd[j];P.cmd[j]=v}
+  else{v=Math.max(0,P[k]+d*(k==='tax'?2:1));P[k]=v}
+  btn.parentNode.querySelector('b').textContent=v;
+  const fl=board.querySelector(`[data-f="${i}"] .fl b`);if(fl)fl.textContent=P.life;
+  save();buzz();
+}
+
+function tag(i,html,ms,cls){
+  const el=board.querySelector(`.p[data-i="${i}"] .tag`);if(!el)return;
+  el.innerHTML=html;el.className='tag show'+(cls?' '+cls:'');
+  clearTimeout(el._t);el._t=setTimeout(()=>{el.className='tag'},ms);
+}
+
+/* taps and holds — tracked per finger so everyone can tap at once */
+board.addEventListener('pointerdown',e=>{
+  const z=e.target.closest('.zone');if(!z)return;
+  e.preventDefault();
+  const i=+z.dataset.i,s=+z.dataset.s,h={i,s,z,fired:false,t:0};
+  z.classList.add('down');
+  const rep=()=>{h.fired=true;bump(i,s*10);h.t=setTimeout(rep,550)};
+  h.t=setTimeout(rep,450);
+  holds.set(e.pointerId,h);
+});
+const endHold=e=>{
+  const h=holds.get(e.pointerId);if(!h)return;
+  clearTimeout(h.t);h.z.classList.remove('down');
+  if(!h.fired&&e.type==='pointerup')bump(h.i,h.s);
+  holds.delete(e.pointerId);
+};
+addEventListener('pointerup',endHold);
+addEventListener('pointercancel',endHold);
+board.addEventListener('contextmenu',e=>e.preventDefault());
+
+board.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const i=+b.dataset.i,a=b.dataset.act;
+  if(a==='open'){open.add(i);render()}
+  else if(a==='close'){open.delete(i);render()}
+  else if(a==='color'){snap();S.players[i].color=b.dataset.c;save();render()}
+  else if(a==='ctr')ctr(i,b.dataset.k,+b.dataset.j,+b.dataset.d,b);
+});
+board.addEventListener('input',e=>{
+  const t=e.target;if(!t.classList.contains('nmin'))return;
+  const i=+t.dataset.i;S.players[i].name=t.value.trim()||'Player '+(i+1);save();
+});
+
+/* menu */
+function syncMenu(){
+  for(const g of menu.querySelectorAll('[data-set]')){
+    const k=g.dataset.set,cur=k==='table'?(S.table?'1':'0'):String(S[k]);
+    for(const b of g.children)b.classList.toggle('on',b.dataset.v===cur);
+  }
+  menu.querySelector('[data-m=wake]').textContent=wake?'Screen stays on ✓':'Keep screen on';
+}
+const say=t=>{note.textContent=t};
+function openMenu(){syncMenu();say('');resetArm=0;menu.querySelector('[data-m=reset]').textContent='New game';menu.hidden=false}
+function closeMenu(){menu.hidden=true}
+function newGame(){
+  snap();
+  for(const P of S.players){P.life=S.start;P.poison=0;P.tax=0;P.cmd=[0,0,0,0,0,0]}
+  for(const k in fx)fx[k].d=0;
+  open.clear();save();render();
+}
+function pickFirst(){
+  closeMenu();open.clear();render();
+  const n=S.n,w=rnd(n),steps=n*2+w;let k=0,delay=70;
+  const go=()=>{
+    board.querySelectorAll('.p.hi').forEach(e=>e.classList.remove('hi'));
+    const el=board.querySelector(`.p[data-i="${k%n}"]`);el&&el.classList.add('hi');
+    if(k===steps){tag(w,'<small>Goes first</small>',3200,'win');setTimeout(()=>el&&el.classList.remove('hi'),3200);return}
+    k++;delay*=1.13;setTimeout(go,delay);
+  };go();
+}
+function rollAll(){
+  closeMenu();open.clear();render();
+  const r=[];for(let i=0;i<S.n;i++)r.push(1+rnd(20));
+  const m=Math.max(...r),tie=r.filter(x=>x===m).length>1;
+  r.forEach((v,i)=>tag(i,`<b>${v}</b><small>${v===m?(tie?'Tie — roll again':'Highest'):'d20'}</small>`,3800,v===m?'win':''));
+}
+async function toggleWake(){
+  if(wake){try{await wake.release()}catch(e){}wake=null;syncMenu();say('Screen can sleep again');return}
+  try{wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null;syncMenu()});syncMenu();say('Screen will stay on')}
+  catch(e){say('Not allowed in this viewer — works when opened from your own site')}
+}
+document.addEventListener('visibilitychange',async()=>{
+  if(document.visibilityState==='visible'&&wake===null&&menu.dataset.wantWake){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
+});
+
+document.getElementById('hub').addEventListener('click',openMenu);
+menu.addEventListener('click',async e=>{
+  if(e.target===menu){closeMenu();return}
+  const s=e.target.closest('[data-set] button');
+  if(s){
+    const k=s.parentNode.dataset.set,v=+s.dataset.v;
+    if(k==='n'){snap();S.n=v;open.clear();save();render();say(v+' players')}
+    else if(k==='table'){S.table=!!v;save();render();say(v?'Panels face each seat':'All panels face you')}
+    else if(k==='start'){S.start=v;newGame();say('New game at '+v+' life — Undo if that was a mistake')}
+    syncMenu();return;
+  }
+  const b=e.target.closest('[data-m]');if(!b)return;
+  const m=b.dataset.m;
+  if(m==='close')closeMenu();
+  else if(m==='undo'){if(hist.length){S=JSON.parse(hist.pop());save();render();syncMenu();say('Undone')}else say('Nothing to undo')}
+  else if(m==='first')pickFirst();
+  else if(m==='roll')rollAll();
+  else if(m==='coin'){say('…');setTimeout(()=>say(rnd(2)?'Heads':'Tails'),350)}
+  else if(m==='full'){
+    try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();closeMenu()}
+    catch(err){say('Full screen isn’t allowed here — on iPhone, Add to Home Screen instead')}
+  }
+  else if(m==='wake'){menu.dataset.wantWake=wake?'':'1';toggleWake()}
+  else if(m==='reset'){
+    if(Date.now()-resetArm<3000){newGame();closeMenu()}
+    else{resetArm=Date.now();b.textContent='Tap again to start over';setTimeout(()=>{b.textContent='New game'},3000)}
+  }
+});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+addEventListener('resize',()=>{if((innerHeight>=innerWidth)!==lastPort)render()});
+
+render();
+}
+</script>
+</body>
+</html>
